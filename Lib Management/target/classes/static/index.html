@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shelfwise · Library Management</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237c5cff'/><path d='M9 8h5v16H9zM16 8h4v16h-4zM22 9l3 1-3 14-3-1z' fill='white'/></svg>">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Moving coloured blobs behind everything (pure CSS animation) -->
+<div class="background" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+</div>
+
+<div class="app">
+
+    <!-- ===== TOP BAR ===== -->
+    <header class="topbar">
+        <div class="brand">
+            <div class="logo">
+                <svg viewBox="0 0 32 32"><path d="M9 8h5v16H9zM16 8h4v16h-4zM22 9l3 1-3 14-3-1z"/></svg>
+            </div>
+            <div>
+                <h1>Shelfwise</h1>
+                <p>Library Management</p>
+            </div>
+        </div>
+
+        <!-- Tabs: JavaScript shows one section at a time -->
+        <nav class="tabs" id="tabs">
+            <button class="tab active" data-tab="books">Books</button>
+            <button class="tab" data-tab="members">Members</button>
+            <button class="tab" data-tab="loans">Loans <span class="tab-count" id="activeLoanCount">0</span></button>
+            <span class="tab-indicator" id="tabIndicator"></span>
+        </nav>
+
+        <div class="topbar-actions">
+            <a class="icon-button" href="/swagger-ui.html" target="_blank" title="API docs (Swagger)">
+                <svg viewBox="0 0 24 24"><path d="M8 4H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+            </a>
+            <button class="icon-button" id="themeToggle" title="Switch light / dark">
+                <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===== STATS (numbers count up when they change) ===== -->
+    <section class="stats">
+        <div class="stat-card">
+            <span class="stat-label">Titles</span>
+            <span class="stat-value" id="statTitles">0</span>
+            <span class="stat-hint">books in the catalogue</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">On the shelf</span>
+            <span class="stat-value" id="statAvailable">0</span>
+            <span class="stat-hint">copies available</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Borrowed now</span>
+            <span class="stat-value" id="statBorrowed">0</span>
+            <span class="stat-hint">active loans</span>
+        </div>
+        <div class="stat-card danger">
+            <span class="stat-label">Overdue</span>
+            <span class="stat-value" id="statOverdue">0</span>
+            <span class="stat-hint">past the due date</span>
+        </div>
+    </section>
+
+    <main>
+        <!-- ===== BOOKS ===== -->
+        <section class="panel active" id="panel-books">
+            <div class="panel-header">
+                <div class="search">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input id="searchInput" placeholder="Search by title or author..." autocomplete="off">
+                </div>
+                <button class="button primary" data-open="bookDialog">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Add book
+                </button>
+            </div>
+            <div class="book-grid" id="bookGrid"></div>
+            <p class="empty hidden" id="booksEmpty">No books match your search.</p>
+        </section>
+
+        <!-- ===== MEMBERS ===== -->
+        <section class="panel" id="panel-members">
+            <div class="panel-header">
+                <h2>Members</h2>
+                <button class="button primary" data-open="memberDialog">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Add member
+                </button>
+            </div>
+            <div class="member-grid" id="memberGrid"></div>
+        </section>
+
+        <!-- ===== LOANS ===== -->
+        <section class="panel" id="panel-loans">
+            <div class="panel-header">
+                <div class="filters" id="loanFilters">
+                    <button class="chip active" data-filter="ALL">All</button>
+                    <button class="chip" data-filter="BORROWED">Borrowed</button>
+                    <button class="chip" data-filter="OVERDUE">Overdue</button>
+                    <button class="chip" data-filter="RETURNED">Returned</button>
+                </div>
+                <button class="button primary" data-open="borrowDialog">
+                    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg> New loan
+                </button>
+            </div>
+            <div class="loan-list" id="loanList"></div>
+            <p class="empty hidden" id="loansEmpty">No loans here yet.</p>
+        </section>
+    </main>
+
+    <footer>
+        Spring Boot REST API · data from <code>/api/books</code>, <code>/api/members</code>, <code>/api/loans</code>
+    </footer>
+</div>
+
+<!-- ===== POP-UP FORMS (the HTML <dialog> element) ===== -->
+<dialog id="bookDialog">
+    <form id="bookForm">
+        <h3>Add a book</h3>
+        <label>Title <input name="title" required></label>
+        <label>Author <input name="author" required></label>
+        <div class="two-columns">
+            <label>ISBN <input name="isbn" required></label>
+            <label>Copies <input name="totalCopies" type="number" min="1" value="1" required></label>
+        </div>
+        <div class="dialog-actions">
+            <button type="button" class="button ghost" data-close>Cancel</button>
+            <button type="submit" class="button primary">Add book</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="memberDialog">
+    <form id="memberForm">
+        <h3>Add a member</h3>
+        <label>Name <input name="name" required></label>
+        <label>Email <input name="email" type="email" required></label>
+        <label>Phone <input name="phone" placeholder="10 digits (optional)"></label>
+        <div class="dialog-actions">
+            <button type="button" class="button ghost" data-close>Cancel</button>
+            <button type="submit" class="button primary">Add member</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="borrowDialog">
+    <form id="borrowForm">
+        <h3>Borrow a book</h3>
+        <label>Member <select id="borrowMember" required></select></label>
+        <label>Book <select id="borrowBook" required></select></label>
+        <p class="dialog-note">Due in 14 days. Late returns cost ₹10 per day.</p>
+        <div class="dialog-actions">
+            <button type="button" class="button ghost" data-close>Cancel</button>
+            <button type="submit" class="button primary">Borrow</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Small pop-up messages appear here -->
+<div class="toasts" id="toasts"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
