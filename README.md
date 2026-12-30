@@ -137,11 +137,4 @@ Example error (borrowing when no copy is left), HTTP 409:
 | 404 Not Found | id doesn't exist |
 | 409 Conflict | a library rule was broken |
 
-## What I would add next
-
-- Spring Security with JWT login (librarian vs member roles)
-- Pagination on the book list (`Pageable`)
-- Response DTOs instead of returning entities
-- Flyway for database migrations
-- Docker and Docker Compose for the app + MySQL
-- Email reminders before the due date
+ 
